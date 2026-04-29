@@ -1,0 +1,66 @@
+groups:
+  - name: system_alerts
+    interval: 30s
+    rules:
+      - alert: HighCPUUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          team: infosec-sre
+        annotations:
+          summary: High CPU usage detected on {{ $labels.instance }}
+          description: CPU usage is {{ $value | humanize }}% on instance {{ $labels.instance }}.
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80
+        for: 5m
+        labels:
+          severity: critical
+          team: infosec-sre
+        annotations:
+          summary: High memory usage detected on {{ $labels.instance }}
+          description: Memory usage is {{ $value | humanize }}% on instance {{ $labels.instance }}.
+
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/rootfs",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/rootfs",fstype!~"tmpfs|overlay"}) * 100 < 15
+        for: 10m
+        labels:
+          severity: warning
+          team: infosec-sre
+        annotations:
+          summary: Disk space running low on {{ $labels.instance }}
+          description: Only {{ $value | humanize }}% disk space is available on {{ $labels.instance }}.
+
+      - alert: ContainerMonitorDown
+        expr: up{job="cadvisor"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: infosec-sre
+        annotations:
+          summary: Container monitoring target is down
+          description: "{{ $labels.job }} target {{ $labels.instance }} has been down for more than 2 minutes."
+
+      - alert: NodeExporterDown
+        expr: up{job="node"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: infosec-sre
+        annotations:
+          summary: Node exporter target is down
+          description: "{{ $labels.job }} target {{ $labels.instance }} has been down for more than 2 minutes."
+
+  - name: prometheus_alerts
+    interval: 30s
+    rules:
+      - alert: PrometheusScrapeFailing
+        expr: up{job="prometheus"} == 0
+        for: 5m
+        labels:
+          severity: critical
+          team: infosec-sre
+        annotations:
+          summary: Prometheus scrape job failing
+          description: Prometheus job {{ $labels.job }} is failing on {{ $labels.instance }}.

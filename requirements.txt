@@ -1,0 +1,2 @@
+# No Python packages are required for the Docker monitoring stack.
+# The local .venv exists for optional tooling you may install later.
